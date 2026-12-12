@@ -7,8 +7,6 @@
 #include <time.h>
 
 #define EPS 1e-9
-#define BOUND_EPS 1e-7
-#define STEP_TOL_DIVISOR 1000.0
 #define FIXED_COUNT 10
 #define GRAPH_WIDTH 40
 
@@ -695,11 +693,11 @@ double CalcY(double x, int* bad)
 double CalcV(double x, int* bad)
 {
     *bad = 0;
-    if (x < 10.0 - BOUND_EPS)
+    if (x < 10.0 - EPS)
     {
         return 0.5 * pow(x, 2.0) - sin(x);
     }
-    else if (x <= 15.0 + BOUND_EPS)
+    else if (x <= 15.0 + EPS)
     {
         return exp(x + 1.0);
     }
@@ -711,10 +709,12 @@ double CalcV(double x, int* bad)
 
 int InSet(double x, double a, double b, double h, int kind)
 {
-    double tol = h / STEP_TOL_DIVISOR;
-    int atLeft = fabs(x - a) < tol;
-    int atRight = fabs(x - b) < tol;
+    double scale = fmax(1.0, fmax(fabs(x), fmax(fabs(a), fabs(b))));
+    double tol = EPS * scale;
+    int atLeft = fabs(x - a) <= tol;
+    int atRight = fabs(x - b) <= tol;
 
+    (void)h;
     if (x < a - tol || x > b + tol)
     {
         return 0;
