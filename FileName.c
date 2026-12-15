@@ -12,20 +12,27 @@ double point(double a, double h, int i);
 int FillInterval(double xs[], double a, double b, double h, int kind);
 int FillSteps(double xs[], double xmin, double dx, int count);
 int FillRandom(double xs[], double xmin, double xmax, int count);
-void tabl_func(double f(double), int has_sin, char name, double xs[], int count);
-int plot(double f(double), int has_sin, double a, double b);
+void tabl_func(double f(double), double xs[], int count);
+int plot(double f(double), double a, double b);
 int SelectNegative(double values[], int count, double negatives[]);
 void ShellSort(double negatives[], int count);
 
 int main() {
 	double (*func)(double) = NULL;
-	double xs[1000] = { 0 }, values[1000], negatives[1000];
+	double *xs = NULL, *values = NULL, *negatives = NULL;
 	double a = 0, b = 0, h = 0, x = 0;
-	int cmd, mode, submode, kind, count, source, i, negCount, has_sin;
+	int cmd, mode, submode, kind, count, source, i, negCount;
 	char name = 'Y';
 
-	setlocale(LC_ALL, "ru_RU.UTF-8");
+	if (setlocale(LC_ALL, "ru_RU.UTF-8") == NULL)
+		setlocale(LC_ALL, "Russian");
 	srand((unsigned)time(NULL));
+
+	xs = (double *)malloc(1000 * sizeof(double));
+	if (xs == NULL) {
+		printf("Ошибка выделения памяти.\n");
+		return 1;
+	}
 
 	printf("============================================================\n");
 	printf("   ПРОГРАММА АНАЛИЗА ФУНКЦИЙ Y(x), V(x) И ОБРАБОТКИ МАССИВОВ\n");
@@ -35,7 +42,7 @@ int main() {
 	printf("V(x) = 0.5 * x^2 - sin(x), при x < 10\n");
 	printf("     = exp(x + 1),          при 10 <= x <= 15\n");
 	printf("     = sin(x^2 + 1),        при x > 15\n");
-	printf("Дробные числа вводите через точку.\n\n");
+	printf("Дробные числа вводите через запятую.\n\n");
 
 	while (1) {
 		printf("\n==================== МЕНЮ ====================\n");
@@ -59,6 +66,11 @@ int main() {
 				printf("Ошибка: количество должно быть от 1 до 1000.\n");
 				continue;
 			}
+			values = (double *)malloc(count * sizeof(double));
+			if (values == NULL) {
+				printf("Ошибка выделения памяти.\n");
+				continue;
+			}
 			printf("Способ получения массива (1 - вручную, 2 - случайно): ");
 			scanf("%d", &source);
 			if (source == 1) {
@@ -71,10 +83,17 @@ int main() {
 			else if (source == 2) {
 				printf("Введите левую и правую границы (a и b): ");
 				scanf("%lf%lf", &a, &b);
-				FillRandom(values, a, b, count);
+				if (FillRandom(values, a, b, count) == 0) {
+					printf("Ошибка: левая граница должна быть меньше правой.\n");
+					free(values);
+					values = NULL;
+					continue;
+				}
 			}
 			else {
 				printf("Ошибка: выберите способ 1 или 2.\n");
+				free(values);
+				values = NULL;
 				continue;
 			}
 
@@ -92,6 +111,13 @@ int main() {
 			scanf("%d", &mode);
 
 			if (mode == 2) {
+				negatives = (double *)malloc(count * sizeof(double));
+				if (negatives == NULL) {
+					printf("Ошибка выделения памяти.\n");
+					free(values);
+					values = NULL;
+					continue;
+				}
 				negCount = SelectNegative(values, count, negatives);
 				if (negCount == 0) {
 					printf("Отрицательных чисел в массиве нет.\n");
@@ -104,21 +130,23 @@ int main() {
 						if ((i + 1) % 5 == 0 || i == negCount - 1) printf("\n");
 					}
 				}
+				free(negatives);
+				negatives = NULL;
 			}
 			else if (mode == 1) {
 				printf("Массив оставлен без изменений.\n");
 			}
+			free(values);
+			values = NULL;
 			continue;
 		}
 
 		if (cmd == 1) {
 			func = CalcY;
-			has_sin = 1;
 			name = 'Y';
 		}
 		else {
 			func = CalcV;
-			has_sin = 0;
 			name = 'V';
 		}
 		printf("\n1. Значение %c(x) в точке\n", name);
@@ -153,7 +181,7 @@ int main() {
 			printf("Границы графика a и b: ");
 			scanf("%lf%lf", &a, &b);
 			printf("\nГРАФИК ФУНКЦИИ %c(x)\n", name);
-			count = plot(func, has_sin, a, b);
+			count = plot(func, a, b);
 			printf("Точек на графике: %d\n", count);
 			continue;
 		case 4:
@@ -166,9 +194,10 @@ int main() {
 			printf("Способ: ");
 			scanf("%d", &submode);
 			if (submode == 2) {
-				printf("Начальный x (xmin) и шаг (dx): ");
+				printf("Начальный x (xmin) и шаг (dx > 0): ");
 				scanf("%lf%lf", &a, &h);
 				count = FillSteps(xs, a, h, 10);
+				if (count == 0) printf("Ошибка: шаг должен быть больше нуля.\n");
 			}
 			else if (submode == 1) {
 				printf("Количество от 1 до 1000: ");
@@ -186,9 +215,10 @@ int main() {
 				printf("Количество от 1 до 1000: ");
 				scanf("%d", &count);
 				if (count >= 1 && count <= 1000) {
-					printf("Границы a и b: ");
+					printf("Границы a и b (a < b): ");
 					scanf("%lf%lf", &a, &b);
 					count = FillRandom(xs, a, b, count);
+					if (count == 0) printf("Ошибка: левая граница должна быть меньше правой.\n");
 				}
 				else {
 					count = 0;
@@ -199,8 +229,9 @@ int main() {
 			continue;
 		}
 		if (count == 0) continue;
-		tabl_func(func, has_sin, name, xs, count);
+		tabl_func(func, xs, count);
 	}
+	free(xs);
 	printf("\nПрограмма завершена.\n");
 	return 0;
 }
@@ -241,6 +272,7 @@ int FillInterval(double xs[], double a, double b, double h, int kind) {
 
 int FillSteps(double xs[], double xmin, double dx, int count) {
 	int i;
+	if (dx <= 0) return 0;
 	for (i = 0; i < count; i++)
 		xs[i] = point(xmin, dx, i);
 	return count;
@@ -248,14 +280,18 @@ int FillSteps(double xs[], double xmin, double dx, int count) {
 
 int FillRandom(double xs[], double xmin, double xmax, int count) {
 	int i;
+	if (xmin >= xmax) return 0;
 	for (i = 0; i < count; i++)
 		xs[i] = xmin + (xmax - xmin) * (rand() % 10001) / 10000.0;
 	return count;
 }
 
-void tabl_func(double f(double), int has_sin, char name, double xs[], int count) {
-	int i;
+void tabl_func(double f(double), double xs[], int count) {
+	int i, has_sin;
 	double value;
+	char name;
+	has_sin = (f == CalcY);
+	name = has_sin ? 'Y' : 'V';
 	printf("\n-----------------------------------------------\n");
 	printf("             ТАБЛИЦА ЗНАЧЕНИЙ %c(x)\n", name);
 	printf("-----------------------------------------------\n");
@@ -272,10 +308,11 @@ void tabl_func(double f(double), int has_sin, char name, double xs[], int count)
 	printf("-----------------------------------------------\n");
 }
 
-int plot(double f(double), int has_sin, double a, double b) {
+int plot(double f(double), double a, double b) {
 	double x, z[60], low = 0, high = 0, hx, hy;
-	int i, j, row[60], ox, oy = -1, count = 0;
+	int i, j, row[60], ox, oy = -1, count = 0, has_sin;
 	if (a >= b) return 0;
+	has_sin = (f == CalcY);
 	hx = b / 59 - a / 59;
 	for (i = 0; i < 60; i++) {
 		x = point(a, hx, i);
