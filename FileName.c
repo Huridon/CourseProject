@@ -95,9 +95,8 @@ int main(void) {
     size_t capacity = 0;                /* размер выделяемой памяти */
     char name = 'Y';                    /* имя выбранной функции */
 
-    if (setlocale(LC_ALL, "ru_RU.UTF-8") == NULL) {
-        setlocale(LC_ALL, "Russian");
-    }
+    setlocale(LC_ALL, "Russian");
+    
     srand((unsigned)time(NULL));
 
     printf("============================================================\n");
