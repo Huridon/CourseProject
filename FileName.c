@@ -18,8 +18,6 @@
 #define PLOT_COLS 60
 #define PLOT_ROWS 40
 #define ITEMS_PER_LINE 5
-#define ODZ_EPS 1e-14
-#define STEP_EPS 1e-15
 
 /* Границы области определения функции V(x) */
 #define V_BOUND_1 10.0
@@ -379,7 +377,7 @@ int main(void) {
  * Возвращает 1, если значение допустимо, и 0 в противном случае.
  */
 int is_odz_y(double x) {
-    return fabs(sin(x)) > ODZ_EPS;
+    return sin(x) != 0.0;
 }
 
 /*
@@ -425,25 +423,25 @@ double calc_point(double a, double h, int i) {
  * Возвращает количество записанных элементов.
  */
 int fill_interval(double *ptr_xs, double a, double b, double h, int kind) {
-    double steps;
+    double x;
     int i;
     int count = 0;
 
-    steps = (b - a) / h;
-    if (fabs(steps - round(steps)) <= STEP_EPS * steps) {
-        steps = round(steps);
-    }
     i = (kind == INTERVAL_OPEN || kind == INTERVAL_RIGHT_CLOSED);
-    for (; i <= steps; i++) {
-        if (i == steps && (kind == INTERVAL_OPEN || kind == INTERVAL_LEFT_CLOSED)) {
-            break;
-        }
-        if (i == steps) {
-            ptr_xs[count] = b;
+    while (1) {
+        x = calc_point(a, h, i);
+        if (kind == INTERVAL_OPEN || kind == INTERVAL_LEFT_CLOSED) {
+            if (x >= b) {
+                break;
+            }
         } else {
-            ptr_xs[count] = calc_point(a, h, i);
+            if (x > b) {
+                break;
+            }
         }
+        ptr_xs[count] = x;
         count++;
+        i++;
     }
     return count;
 }
